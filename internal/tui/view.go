@@ -16,7 +16,7 @@ type keyHelp struct{ key, desc string }
 
 var (
 	normalHelp = []keyHelp{
-		{"j/k", "move"}, {"⏎", "go"}, {"/", "filter"}, {"r", "rename"}, {"dr", "rename fresh"}, {"s", "status"}, {"ds", "clear status"},
+		{"j/k", "move"}, {"⏎", "go"}, {"/", "filter"}, {"r", "rename"}, {"dr", "rename fresh"}, {"s", "status"}, {"ds", "clear status"}, {"h", "hold"},
 		{"dd", "hide"}, {"p", "paste"}, {"U", "restore"}, {"c", "closed"}, {"q", "quit"},
 	}
 	filterHelp = []keyHelp{{"⏎", "accept"}, {"esc", "clear"}, {"↑/↓", "move"}}
@@ -65,7 +65,12 @@ var (
 	styleCols   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#8a8279"))
 	styleKey    = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color(accentColor))
 	styleAccent = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color(accentColor))
-	selBg       = lipgloss.Color("#363b47")
+	selBg       = lipgloss.Color("#3d4f86")
+	rowBg       = lipgloss.Color("#2c3146")
+	zebraBg     = lipgloss.Color("#363c55")
+
+	styleSection     = lipgloss.NewStyle().Foreground(lipgloss.Color(logoColor))
+	styleSectionName = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#f4f3ee"))
 )
 
 func (m Model) View() string {
@@ -95,10 +100,12 @@ func (m Model) View() string {
 		switch r := rows[i]; r.entry {
 		case rowSpacer:
 			b.WriteString("\n")
+		case rowSection:
+			b.WriteString(m.sectionHeader(r) + "\n")
 		case rowHeader:
 			b.WriteString(m.sessionHeader(r) + "\n")
 		default:
-			b.WriteString(m.renderEntry(m.shown[r.entry], r.entry == m.cursor, locW, stW) + "\n")
+			b.WriteString(m.renderEntry(m.shown[r.entry], r.entry == m.cursor, r.odd, locW, stW) + "\n")
 		}
 		n++
 	}
@@ -143,13 +150,30 @@ func (m Model) sessionHeader(r row) string {
 	return name + strings.Repeat(" ", gap+2) + styleDim.Render(count) + " "
 }
 
-// Fila: prefijo + ubicación + 2 + [status + 2] + título. La seleccionada
-// lleva fondo en todos los segmentos: un reset ANSI intermedio cortaría la
+// sectionHeader: "━━ ACTIVE ━━━…━━ 3 ━", más pesado que el de sesión. La
+// cantidad queda en la misma columna que la de los encabezados de sesión.
+func (m Model) sectionHeader(r row) string {
+	name := " " + styleSection.Render("━━ ") + styleSectionName.Render(strings.ToUpper(r.header)) + " "
+	count := fmt.Sprintf(" %d ", r.count)
+	rule := m.width - lipgloss.Width(name) - len(count) - 1
+	if rule < 1 {
+		return ansi.Truncate(name, m.width, "")
+	}
+	return name + styleSection.Render(strings.Repeat("━", rule)) + styleSel.Render(count) + styleSection.Render("━")
+}
+
+// Fila: prefijo + ubicación + 2 + [status + 2] + título. Toda fila lleva
+// fondo (seleccionada, alternada o base) en todos los segmentos: un reset ANSI intermedio cortaría la
 // barra.
-func (m Model) renderEntry(e entries.Entry, selected bool, locW, stW int) string {
+func (m Model) renderEntry(e entries.Entry, selected, odd bool, locW, stW int) string {
 	paint := func(st lipgloss.Style, s string) string {
-		if selected {
+		switch {
+		case selected:
 			st = st.Background(selBg)
+		case odd:
+			st = st.Background(zebraBg)
+		default:
+			st = st.Background(rowBg)
 		}
 		return st.Render(s)
 	}

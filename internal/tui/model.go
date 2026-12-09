@@ -212,6 +212,12 @@ func (m Model) normalKey(k tea.KeyMsg) (Model, tea.Cmd) {
 			m.mode = renaming
 			m.input = e.Alias
 		}
+	case "h":
+		if key := m.currentKey(); key != "" {
+			m.d.Order.ToggleHeld(entries.Keys(m.live), key)
+			m.save()
+			m.relist()
+		}
 	case "s":
 		m.editStatus()
 	case "c":
@@ -341,6 +347,7 @@ func (m *Model) relist() {
 	for i := range m.list {
 		m.list[i].Alias = m.d.Order.Alias(m.list[i].Key)
 		m.list[i].Status = m.d.Order.Status(m.list[i].Key)
+		m.list[i].Held = m.d.Order.IsHeld(m.list[i].Key)
 	}
 	m.applyFilter()
 	m.placeCursor(key)
@@ -456,7 +463,7 @@ func (m *Model) listHeight() int {
 	return 1
 }
 
-// scroll ajusta offset para que el cursor (y, si se puede, su encabezado)
+// scroll ajusta offset para que el cursor (y, si se puede, sus encabezados)
 // quede visible.
 func (m *Model) scroll() {
 	rows := m.rows()
@@ -472,8 +479,8 @@ func (m *Model) scroll() {
 		return
 	}
 	top := cur
-	if cur > 0 && rows[cur-1].entry < 0 {
-		top = cur - 1
+	for top > 0 && (rows[top-1].entry == rowHeader || rows[top-1].entry == rowSection) {
+		top--
 	}
 	if top < m.offset {
 		m.offset = top

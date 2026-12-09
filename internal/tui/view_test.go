@@ -297,3 +297,22 @@ func TestRemoteBreathes(t *testing.T) {
 		t.Fatal("mismo color en valle y pico")
 	}
 }
+
+func TestViewSectionsOnlyWhenSomeHeld(t *testing.T) {
+	_, m := three()
+	m = sized(m, 80, 30)
+	if v := m.View(); strings.Contains(v, "ACTIVE") || strings.Contains(v, "ON HOLD") {
+		t.Fatalf("sections without held:\n%s", v)
+	}
+	m = press(m, "h")
+	v := m.View()
+	a, o := strings.Index(v, "ACTIVE"), strings.Index(v, "ON HOLD")
+	if a < 0 || o < a {
+		t.Fatalf("sections:\n%s", v)
+	}
+	for _, l := range lines(v) {
+		if w := lipgloss.Width(l); w > 80 {
+			t.Fatalf("line too wide (%d): %q", w, l)
+		}
+	}
+}

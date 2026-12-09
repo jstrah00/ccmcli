@@ -470,3 +470,26 @@ func TestOpensOnCurrentPane(t *testing.T) {
 		t.Fatalf("got %q, want x", got)
 	}
 }
+
+func TestHTogglesHeldAndCursorFollows(t *testing.T) {
+	h, m := three()
+	m = press(m, "h")
+	eqs(t, folders(m.list), []string{"y", "z", "x"})
+	if sel(m) != "x" || !m.list[2].Held || m.list[2].Num != 3 || h.saves != 1 {
+		t.Fatalf("sel=%q list=%+v saves=%d", sel(m), m.list, h.saves)
+	}
+	m = press(m, "h")
+	eqs(t, folders(m.list), []string{"y", "z", "x"})
+	if m.list[2].Held {
+		t.Fatal("still held")
+	}
+}
+
+func TestPasteIntoHeldSection(t *testing.T) {
+	_, m := three()
+	m = press(m, "G", "h", "g", "g", "d", "d", "G", "p")
+	eqs(t, folders(m.list), []string{"y", "z", "x"})
+	if !m.list[1].Held || !m.list[2].Held || sel(m) != "x" {
+		t.Fatalf("list=%+v", m.list)
+	}
+}

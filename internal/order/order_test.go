@@ -163,3 +163,32 @@ func TestSetStatusAndRoundTrip(t *testing.T) {
 		t.Fatal("el status vacío no se borró")
 	}
 }
+
+func TestHeldGoLastKeepingOrder(t *testing.T) {
+	s := &Store{Order: []string{"c", "a", "b"}, Held: []string{"a", "c"}}
+	eq(t, s.Visible(live), []string{"b", "c", "a"})
+}
+
+func TestToggleHeldMovesToEndOfOtherSection(t *testing.T) {
+	s := &Store{}
+	s.ToggleHeld(live, "a")
+	eq(t, s.Visible(live), []string{"b", "c", "a"})
+	s.ToggleHeld(live, "b")
+	eq(t, s.Visible(live), []string{"c", "a", "b"})
+	s.ToggleHeld(live, "a")
+	eq(t, s.Visible(live), []string{"c", "a", "b"})
+	eq(t, s.Held, []string{"b"})
+}
+
+func TestPasteAdoptsAnchorSection(t *testing.T) {
+	s := &Store{Held: []string{"c"}}
+	s.Hide(live, "a")
+	s.Paste(live, "a", "c", false)
+	eq(t, s.Visible(live), []string{"b", "a", "c"})
+	eq(t, s.Held, []string{"c", "a"})
+
+	s.Hide(live, "c")
+	s.Paste(live, "c", "b", true)
+	eq(t, s.Visible(live), []string{"b", "c", "a"})
+	eq(t, s.Held, []string{"a"})
+}

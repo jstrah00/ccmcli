@@ -94,9 +94,25 @@ func TestBuildRowsRepeatsHeaderWhenNotContiguous(t *testing.T) {
 	mk := func(s string) entries.Entry { return entries.Entry{Pane: tmux.PaneInfo{Session: s}} }
 	got := buildRows([]entries.Entry{mk("a"), mk("a"), mk("b"), mk("a")}, false)
 	want := []row{
-		{header: "a", count: 2, entry: rowHeader}, {entry: 0}, {entry: 1},
+		{header: "a", count: 2, entry: rowHeader}, {entry: 0}, {entry: 1, odd: true},
 		{entry: rowSpacer}, {header: "b", count: 1, entry: rowHeader}, {entry: 2},
 		{entry: rowSpacer}, {header: "a", count: 1, entry: rowHeader}, {entry: 3},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestBuildRowsSections(t *testing.T) {
+	mk := func(s string, held bool) entries.Entry {
+		return entries.Entry{Pane: tmux.PaneInfo{Session: s}, Held: held}
+	}
+	got := buildRows([]entries.Entry{mk("a", false), mk("b", false), mk("b", true), mk("c", true)}, true)
+	want := []row{
+		{header: activeTitle, count: 2, entry: rowSection}, {header: "a", count: 1, entry: rowHeader}, {entry: 0},
+		{entry: rowSpacer}, {header: "b", count: 1, entry: rowHeader}, {entry: 1},
+		{entry: rowSpacer}, {header: heldTitle, count: 2, entry: rowSection}, {header: "b", count: 1, entry: rowHeader}, {entry: 2},
+		{entry: rowSpacer}, {header: "c", count: 1, entry: rowHeader}, {entry: 3},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v", got)

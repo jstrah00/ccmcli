@@ -22,12 +22,13 @@ When you run several Claude Code sessions in parallel, spread across tmux sessio
 - **Live status** for every session: waiting for input, working, finished and unseen, idle.
 - **Jump by number** to the exact session, window and pane.
 - **Your own order, names and status notes**, kept between openings.
+- **Active / On hold sections** to park what you're not working on right now.
 - **Closed sessions** with fuzzy search: press `Enter` to resume one where it was, with its name and status.
 - **Notifications** when a session needs input or finishes a long turn; click one to jump to its pane (macOS and Linux).
 - **Remote-control** sessions marked with a breathing `◉`.
 - **Cheap:** the hook takes a few milliseconds (3–7 ms, ~13 ms when it starts a notification), never writes to stdout and never breaks Claude Code.
 
-Rows are grouped by tmux session. Each row shows a number, the state, the window (`:2`, plus the folder if it differs from the session name, or the name you give it with `r`), a status note (free text set with `s`; the column only shows up if some entry has one) and the conversation title. The bottom line shows the last prompt of the selected session.
+Rows are grouped by tmux session. Press `h` to move an entry to **On hold**; once something is there, the list splits into an **Active** section and an **On hold** section, each with its own tmux-session groups. Each row shows a number, the state, the window (`:2`, plus the folder if it differs from the session name, or the name you give it with `r`), a status note (free text set with `s`; the column only shows up if some entry has one) and the conversation title. The bottom line shows the last prompt of the selected session.
 
 ## States
 
@@ -53,13 +54,14 @@ Next to the state, a breathing blue `◉` marks sessions with remote-control on 
 | `dr` | rename starting from an empty input |
 | `s` | set/edit the entry's status note; empty removes it |
 | `ds` | remove the status note |
+| `h` | move the entry between Active and On hold |
 | `dd` | hide the entry (it stays in the registry) |
-| `p` / `P` | paste it below / above: that's how you reorder |
+| `p` / `P` | paste it below / above: that's how you reorder (it joins the section it lands in) |
 | `U` | show all hidden entries again |
 | `c` | closed sessions; type to search (fuzzy), `Enter` resumes it in a new window, `Esc` goes back |
 | `q` / `Esc` | close |
 
-Order, hidden entries and names persist between openings.
+Order, sections, hidden entries and names persist between openings.
 
 ## Install
 
@@ -165,7 +167,7 @@ First notification on macOS: allow it in **System Settings → Notifications →
 - **List:** `tmux list-panes`, filtered to the panes running Claude Code (`claude`, or a version like `2.1.280` with the native binary), joined with those JSON files.
 - **Closed:** `ccm hook end` and the cleanup of dead panes record them in `~/.local/state/ccm/closed.json` (last 50, only those that got at least one prompt). Resuming opens a window in the tmux session it was in (or the current one if that's gone) and types `claude --resume <id>` into a shell, so the shell stays when you quit Claude. It gets back its name and status, and leaves the list once it starts.
 - **Titles:** from each session's transcript, read incrementally.
-- **Order, names and status notes:** `~/.local/state/ccm/order.json`. `XDG_CACHE_HOME`, `XDG_STATE_HOME` and `XDG_CONFIG_HOME` are respected.
+- **Order, sections, names and status notes:** `~/.local/state/ccm/order.json`. `XDG_CACHE_HOME`, `XDG_STATE_HOME` and `XDG_CONFIG_HOME` are respected.
 - **Notifications:** `stop`, `permission` and `ask` decide whether to notify (see [Notifications](#notifications)) and start `ccm notify` detached.
 - **Remote-control:** `~/.claude/sessions/*.json` (or `$CLAUDE_CONFIG_DIR/sessions`).
 

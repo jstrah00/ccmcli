@@ -24,6 +24,9 @@ Sleep 600ms
 Type "k"
 Sleep 1s
 
+Type "h"
+Sleep 2s
+
 Type "/"
 Sleep 400ms
 Type "back"

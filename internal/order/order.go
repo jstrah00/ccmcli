@@ -22,6 +22,7 @@ func Key(session string, window, pane int, cwd string) string {
 type Store struct {
 	Order    []string          `json:"order"`
 	Hidden   []string          `json:"hidden"`
+	Held     []string          `json:"held,omitempty"`
 	Aliases  map[string]string `json:"aliases,omitempty"`
 	Statuses map[string]string `json:"statuses,omitempty"`
 }
@@ -51,9 +52,19 @@ func (s *Store) Save(path string) error {
 
 func (s *Store) hidden(k string) bool { return slices.Contains(s.Hidden, k) }
 
+func (s *Store) IsHeld(k string) bool { return slices.Contains(s.Held, k) }
+
 // Visible: primero las claves de Order que están vivas, después las vivas que
-// Order no conoce (entradas nuevas), en el orden de live. Sin ocultas.
+// Order no conoce (entradas nuevas), en el orden de live. Sin ocultas. Las
+// que están en espera van todas al final, sin perder su orden relativo.
 func (s *Store) Visible(live []string) []string {
+	out := s.visible(live)
+	held := slices.DeleteFunc(slices.Clone(out), func(k string) bool { return !s.IsHeld(k) })
+	out = slices.DeleteFunc(out, s.IsHeld)
+	return append(out, held...)
+}
+
+func (s *Store) visible(live []string) []string {
 	alive := make(map[string]bool, len(live))
 	for _, k := range live {
 		alive[k] = true
@@ -104,12 +115,15 @@ func (s *Store) Hide(live []string, key string) {
 }
 
 // Paste inserta key debajo (below) o arriba de anchor y la saca de ocultas.
-// Sin anchor (o anchor desconocido) va al final.
+// Pasa a la sección de anchor. Sin anchor (o anchor desconocido) va al final.
 func (s *Store) Paste(live []string, key, anchor string, below bool) {
 	if key == "" {
 		return
 	}
 	s.Hidden = remove(s.Hidden, key)
+	if anchor != "" {
+		s.setHeld(key, s.IsHeld(anchor))
+	}
 	s.materialize(live)
 	s.Order = remove(s.Order, key)
 	i := slices.Index(s.Order, anchor)
@@ -120,6 +134,23 @@ func (s *Store) Paste(live []string, key, anchor string, below bool) {
 		s.Order = slices.Insert(s.Order, i+1, key)
 	default:
 		s.Order = slices.Insert(s.Order, i, key)
+	}
+}
+
+// ToggleHeld pasa key a la otra sección, al final.
+func (s *Store) ToggleHeld(live []string, key string) {
+	if key == "" {
+		return
+	}
+	s.materialize(live)
+	s.setHeld(key, !s.IsHeld(key))
+	s.Order = append(remove(s.Order, key), key)
+}
+
+func (s *Store) setHeld(key string, held bool) {
+	s.Held = remove(s.Held, key)
+	if held {
+		s.Held = append(s.Held, key)
 	}
 }
 

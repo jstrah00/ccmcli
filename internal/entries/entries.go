@@ -27,6 +27,7 @@ type Entry struct {
 	Alias      string // nombre puesto desde la TUI; reemplaza la ubicación
 	Status     string // texto libre puesto desde la TUI
 	Remote     bool   // remote-control activo
+	Held       bool   // en la sección "on hold"
 }
 
 type TitleSource func(sessionID, path string) transcript.Titles
